@@ -53,6 +53,6 @@ fidelity:
     counterexample contains 0.
 review:
   status: agent-reviewed
-  notes: "Paper proof read by independent AI readers (five passes for k >= 13). Lean build of the final theorem on 2026-12-01; independent clean rebuild on Formal Conjectures main b95b16c and a kernel-checked equivalence between Challenge and the negation of Formal Conjectures erdos_881 on 2026-12-01; Comparator and kernel re-check by Palomar. No human referee has reviewed the proof yet."
+  notes: "Paper proof read by independent AI readers (five passes for k >= 13). Lean build of the final theorem on 2026-12-01; independent clean rebuild on Formal Conjectures main b95b16c and a kernel-checked equivalence between Challenge and the negation of Formal Conjectures erdos_881 on 2026-12-01; independent kernel re-check (lean4checker) passed on all modules. Palomar's own Comparator check follows submission. No human referee has reviewed the proof yet."
 acknowledgements: >-
   Research process run by CRX (https://crxfx.com).
