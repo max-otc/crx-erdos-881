@@ -1,0 +1,58 @@
+version: "v0.4"
+project:
+  name: "Erdős Problem 881: a negative answer"
+  description: >-
+    A Lean 4 proof that the answer to Erdős Problem 881 is no. There is a set A of natural numbers,
+    containing 0, that is an asymptotic additive basis of order 17 such that A \ B is not an
+    asymptotic additive basis of order 18 for any infinite subset B of A. In particular A is minimal
+    in the sense of the problem. Author: Max Guillabert, Co-founder and CEO, CRX (crxfx.com).
+  authors:
+    - "Max Guillabert"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Max Guillabert"
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11B13"]
+sources:
+  - title: "Erdős Problem 881 has a negative answer (counterexample of order 17)"
+    type: original-proof
+    relationship: other
+  - title: "Erdős Problem 881"
+    authors: ["Thomas F. Bloom"]
+    type: other
+    location: "https://www.erdosproblems.com/881"
+    relationship: background
+    note: "Source of the question; the reference there is [Er98]."
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/881.lean"
+    relationship: other
+    note: "Formal statement erdos_881 (PR #1351). The definitions here restate it over Mathlib alone."
+  - id: "https://github.com/google-deepmind/formal-conjectures/pull/7858"
+    relationship: independent
+    note: "Bruce Lee: the answer is yes for k = 2 (PALOMAR-2026-11-09-000017)."
+status:
+  scope: "The negation of erdos_881, by a counterexample of order 17."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+  main_results:
+    - "Erdos881.erdos_881_disproof"
+    - "Erdos881.erdos_881_counterexample"
+automation:
+  methods:
+    - method: agent
+      models: ["claude-opus-5-5"]
+      framework: "Claude Code"
+      tool_setup: "The construction, the proof and the Lean development were found and written by AI systems (Claude models, Anthropic) in a research process run by CRX."
+  notes: "No human mathematician has yet checked the proof."
+fidelity:
+  divergences: >-
+    "Basis of order k" is read as: every sufficiently large natural number is a sum of exactly k
+    elements. The site uses "at most k". The two readings agree for a set that contains 0, and the
+    counterexample contains 0.
+review:
+  status: agent-reviewed
+  notes: "Paper proof read by independent AI readers (five passes for k >= 13). Lean build of the final theorem on 2026-12-01; independent clean rebuild on Formal Conjectures main b95b16c and a kernel-checked equivalence between Challenge and the negation of Formal Conjectures erdos_881 on 2026-12-01; Comparator and kernel re-check by Palomar. No human referee has reviewed the proof yet."
+acknowledgements: >-
+  Research process run by CRX (https://crxfx.com).
