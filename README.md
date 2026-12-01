@@ -4,6 +4,8 @@ Lean 4 proof that the answer to [Erdős Problem 881](https://www.erdosproblems.c
 
 Author: Max Guillabert, Co-founder, [CRX](https://crxfx.com).
 
+Two-page proof note: [`paper/erdos-881-note.pdf`](paper/erdos-881-note.pdf).
+
 - `Challenge.lean`: the statements, over Mathlib alone.
 - `Solution.lean`: their proofs. `Erdos881/`: the development.
 - `erdos_881_counterexample`: a set `A` that contains `0`, is an asymptotic basis of order 17, and
