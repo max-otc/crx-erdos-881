@@ -5,7 +5,7 @@ project:
     A Lean 4 proof that the answer to Erdős Problem 881 is no. There is a set A of natural numbers,
     containing 0, that is an asymptotic additive basis of order 17 such that A \ B is not an
     asymptotic additive basis of order 18 for any infinite subset B of A. In particular A is minimal
-    in the sense of the problem. Author: Max Guillabert, Co-founder and CEO, CRX (crxfx.com).
+    in the sense of the problem. Author: Max Guillabert, Co-founder, CRX.
   authors:
     - "Max Guillabert"
   license: "Apache-2.0"

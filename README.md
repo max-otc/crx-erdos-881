@@ -2,7 +2,7 @@
 
 Lean 4 proof that the answer to [Erdős Problem 881](https://www.erdosproblems.com/881) is no.
 
-Author: Max Guillabert, Co-founder and CEO, [CRX (crxfx.com)](https://crxfx.com).
+Author: Max Guillabert, Co-founder, [CRX](https://crxfx.com).
 
 - `Challenge.lean`: the statements, over Mathlib alone.
 - `Solution.lean`: their proofs. `Erdos881/`: the development.
