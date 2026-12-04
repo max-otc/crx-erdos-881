@@ -1,0 +1,709 @@
+\documentclass[11pt]{amsart}
+% Author block switch: \authorstrue prints the author block, \authorsfalse omits it.
+\newif\ifauthors
+\authorstrue
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amssymb,amsmath,amsthm}
+\usepackage{booktabs,array}
+\usepackage{fancyvrb}
+\usepackage{newunicodechar}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks,pdfauthor={},pdfcreator={},pdfproducer={}]{hyperref}
+\emergencystretch=2em
+
+% Unicode characters of Challenge.lean, typeset inside the verbatim listing.
+\newunicodechar{ℕ}{\ensuremath{\mathbb{N}}}
+\newunicodechar{∀}{\ensuremath{\forall}}
+\newunicodechar{ᶠ}{\ensuremath{^{\mathsf{f}}}}
+\newunicodechar{∃}{\ensuremath{\exists}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{∑}{\ensuremath{\sum}}
+\newunicodechar{∧}{\ensuremath{\wedge}}
+\newunicodechar{→}{\ensuremath{\to}}
+\newunicodechar{⊆}{\ensuremath{\subseteq}}
+\newunicodechar{¬}{\ensuremath{\neg}}
+\newunicodechar{⦃}{\ensuremath{\{\!|}}
+\newunicodechar{⦄}{\ensuremath{|\!\}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{theoremA}{Theorem A}
+\newtheorem*{lemma*}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{definition*}{Definition}
+\newtheorem*{problem*}{Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\lo}{\mathrm{lo}}
+\newcommand{\hi}{\mathrm{hi}}
+\newcommand{\FF}{\mathrm{FF}}
+\newcommand{\Old}{\mathrm{Old}}
+\newcommand{\Cand}{\mathrm{Cand}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\Bad}{\mathrm{Bad}}
+\newcommand{\cst}{c_{*}}
+\newcommand{\Kc}{\mathcal{K}}
+\newcommand{\PP}{\mathbf{P}}
+\newcommand{\Lab}{\mathcal{L}}
+\DeclareUrlCommand\lean{\urlstyle{tt}\def\UrlBreaks{\do\_\do\.}}
+
+\title{Erd\H{o}s Problem \#881 has a negative answer at order $17$}
+
+\ifauthors
+\author{Max Guillabert}
+\address[M.~Guillabert]{CRX}
+\email{max@crxfx.com}
+\author{C.~Camelo}
+\address[C.~Camelo]{University of Warwick}
+\email{u5686400@live.warwick.ac.uk}
+\fi
+
+\date{4 December 2026}
+\subjclass[2020]{11B13}
+\keywords{minimal asymptotic basis, Erd\H{o}s Problem \#881, residue trap, Lean~4 formalisation}
+
+\begin{document}
+
+
+\maketitle
+\ifauthors
+\begin{center}\small
+Max Guillabert, CRX\\
+C.~Camelo, University of Warwick
+\end{center}
+\fi
+\begin{abstract}
+Erd\H{o}s Problem \#881 asks whether every minimal asymptotic basis $A$ of order $k$ has an infinite $B\subseteq A$ such that $A\setminus B$ is a basis of order $k+1$.
+We prove that the answer is negative for $k=17$: there is such an $A$, with $0\in A$, for which no infinite $B\subseteq A$ leaves a basis of order $18$.
+The exact-sum version is verified in Lean~4 with no \texttt{sorry}; since $0\in A$, a short argument on paper gives the at-most version.
+The construction is expected to extend to every $k\ge13$; this is work in progress and is not claimed here. If it holds, it leaves $3\le k\le12$ open.
+\end{abstract}
+
+%======================================================================
+\section{Introduction and main results}\label{sec:intro}
+%======================================================================
+
+An additive basis is a set of natural numbers whose bounded sums cover every sufficiently large integer.
+The question of how much room a minimal basis leaves when one more summand is allowed was posed in 1998 \cite{Er98}.
+It is Problem \#881 in the database \cite{Bl}, and it is formalised as the statement \lean{erdos_881} in the Formal Conjectures repository \cite{FC}.
+Recent work on minimal asymptotic bases includes \cite{Na22,CSY,Ta26}.
+This paper answers Problem \#881 in the negative and gives a Lean~4 proof of the answer \cite{L}.
+
+\subsection{Notation and definitions}\label{sec:notation}
+Throughout, $\N=\{0,1,2,\dots\}$, and intervals $[x,y]$, $(x,y]$ denote sets of integers.
+A multiset may repeat elements; its size counts repetitions, and $\Sigma s$ is the sum of a finite multiset $s$.
+For $X\subseteq\N$, $h\ge1$ and $Q\ge1$: $hX$ is the set of sums $x_1+\dots+x_h$ with all $x_j\in X$ (repetition allowed); $h_{\le}X=\bigcup_{0\le j\le h}jX$ with $0X=\{0\}$; and $QX=\{Qz:z\in X\}$, where $z$ is the \emph{quotient} of $Qz$.
+
+\begin{lemma*}[padding]
+For $X\subseteq\N$ and $h\ge1$, $h_{\le}X=h(X\cup\{0\})$; in particular $h_{\le}X=hX$ if $0\in X$.
+\end{lemma*}
+
+\begin{proof}
+Pad a sum of $j\le h$ elements of $X$ with $h-j$ zeros; conversely, delete the zeros from a sum of $h$ elements of $X\cup\{0\}$.
+\end{proof}
+
+\begin{definition*}[asymptotic bases]
+Let $k\ge1$ and $A\subseteq\N$.
+In the \emph{exact} convention, $A$ is an \emph{asymptotic additive basis of order $k$} if $kA\supseteq[N,\infty)$ for some $N\in\N$; in the \emph{at-most} convention, if $k_{\le}A\supseteq[N,\infty)$ for some $N$.
+In either convention, $A$ is \emph{minimal} if it is such a basis and, for every infinite $B\subseteq A$, the set $A\setminus B$ is not an asymptotic additive basis of order $k$.
+\end{definition*}
+
+The exact convention is that of \lean{erdos_881} and of the Lean proof; the at-most convention is that of the problem page \cite{Bl}.
+By the padding lemma, they agree for sets that contain $0$.
+The minimality studied in \cite{Na22} and \cite{CSY} is the strong form, in which the removal of any single element destroys the basis property; Problem \#881 uses the weaker \emph{infinite-deletion} minimality above, in which only the removal of an infinite subset $B$ of $A$ must destroy the basis property of order $k$.
+
+\begin{problem*}[{Erd\H{o}s Problem \#881 \cite{Er98,Bl}}]
+Let $A\subseteq\N$ be a minimal asymptotic additive basis of order $k$.
+Must there exist an infinite set $B\subseteq A$ such that $A\setminus B$ is an asymptotic additive basis of order $k+1$?
+\end{problem*}
+
+\emph{Notation for the construction.}
+The order is $k=17$, and private targets are excluded from $18$-fold sums; in the sums built below, $w=k-1=16$ quotients join one old element.
+A set $S\subseteq\N$ is a \emph{$B_5$ set} if, for any two multisets $s,t$ of at most $5$ nonzero elements of $S$, $\Sigma s=\Sigma t$ implies $s=t$; a subset of a $B_5$ set is a $B_5$ set.
+Level $i\in\N$ covers the quotients in $[\lo(i),\hi(i)]$, where $\lo(i)=\Lambda^i$, $\hi(i)=\lo(i+1)=\Lambda\lo(i)$, and $\Lambda$ is a fixed power of $2$ ($\Lambda=2^{94}$ in the Lean proof, Appendix~\ref{rem:const}); we put $\nu=2^i$ and $K=K_i=64^i=\nu^6$.
+$C_1$ is a sufficiently large threshold for levels, and $\cst$ is the growth factor between stages.
+Appendix~\ref{rem:const} lists what ``sufficiently large'' stands for and the Lean values; the symbols of one stage are defined in Section~\ref{sec:overview}.
+
+\subsection{Prior results}
+For $k=1$ the answer is positive.
+
+\begin{theoremA}[$k=1$]
+Let $A$ be an asymptotic additive basis of order $1$.
+Then $A$ is minimal, and there is an infinite set $B\subseteq A$ such that $A\setminus B$ is an asymptotic additive basis of order $2$.
+\end{theoremA}
+
+\begin{proof}
+In both conventions, $A\supseteq[N,\infty)$ for some $N$, so $A\setminus B$ misses infinitely many large integers for infinite $B$, and $A$ is minimal.
+Let $B\subseteq[N+2,\infty)$ be infinite with no two consecutive integers, and let $n\ge2N+2$.
+At most one of $n-N$, $n-N-1$ lies in $B$, so some $x\in\{N,N+1\}$ has $n-x\notin B$, and $n=x+(n-x)\in2(A\setminus B)$.
+\end{proof}
+
+A post of 3 May 2026 in the forum thread of the problem \cite{Fo} claims a negative answer for every $k\ge2$; replies there report major gaps, and the claim below contradicts it at $k=2$. This paper does not use that post.
+For $k=2$, a positive answer is claimed in Formal Conjectures pull request \#7858 \cite{FC2}, which had not been merged as of 3 December 2026; we have not checked it, and this paper does not use it.
+
+A related line of work asks how the order of a basis changes when elements are removed.
+Erd\H{o}s and Graham \cite{EG80} studied bases with an exact order and defined the function $X(h)$, the largest exact order of $A\setminus\{a\}$ over exact bases $A$ of order at most $h$ and elements $a$ with $A\setminus\{a\}$ still a basis; it was studied further by Nash \cite{Na93} and Plagne \cite{Pl04}, and Grekos \cite{Gr07} surveys these extremal problems.
+Those results remove one element $a$ such that $A\setminus\{a\}$ is still a basis, and bound its new exact order in terms of $h$.
+Problem \#881 asks whether some infinite $B$ can be removed from a minimal basis with the order rising by at most one; Corollary~\ref{cor:main} shows that no such $B$ need exist.
+
+\subsection{Main results}
+
+The order $17$ is set by the explicit constants chosen for the Lean proof, not by the method (Appendix~\ref{rem:const}): with $K=\nu^6$ and $\lo(i)=\nu^{94}$, (N4) needs $6w\ge96$ and (N5) needs $6(2w-1)+2\le188$, so $w=16$ and $k=17$. The construction is expected to extend to every $k\ge13$ (Remark~\ref{rem:k13}).
+
+\begin{theorem}[$k=17$, Lean-verified]\label{thm:main}
+There are a set $A\subseteq\N$ and an integer $t_0\in\N$ such that:
+(i) $0\in A$;
+(ii) $17A\supseteq[t_0,\infty)$;
+(iii) every nonzero $a\in A$ has a \emph{private target} $n_a\in\N$ with $n_a\notin18(A\setminus\{a\})$;
+(iv) $n_a\ne n_{a'}$ for distinct nonzero $a,a'\in A$.
+\end{theorem}
+
+\begin{corollary}[disproof of Erd\H{o}s Problem \#881]\label{cor:main}
+Let $A$ be as in Theorem~\ref{thm:main}.
+In the exact and in the at-most convention, $A$ is a minimal asymptotic additive basis of order $17$, and $A\setminus B$ is not an asymptotic additive basis of order $18$ for any infinite $B\subseteq A$.
+Hence the answer to Problem \#881 is negative.
+\end{corollary}
+
+\begin{proof}
+Let $B\subseteq A$ be infinite and put $C=A\setminus B$.
+By (iv), the targets $n_a$ with $a\in B\setminus\{0\}$ are pairwise distinct, so they form an unbounded set.
+
+\emph{Exact convention.}
+For nonzero $a\in B$, $C\subseteq A\setminus\{a\}$, so $n_a\notin18C$ by (iii); hence $18C$ contains no interval $[N,\infty)$.
+If $17C\supseteq[N,\infty)$, then $C\ne\emptyset$, and with $b_0=\min C$ we get $18C\supseteq b_0+17C\supseteq[N+b_0,\infty)$, a contradiction.
+So $C$ is a basis of neither order $18$ nor order $17$; $A$ is minimal by (ii).
+
+\emph{At-most convention.}
+For nonzero $a\in B$, $C\cup\{0\}\subseteq A\setminus\{a\}$ because $0\in A$.
+By the padding lemma, $18_{\le}C=18(C\cup\{0\})\subseteq18(A\setminus\{a\})$, which misses $n_a$.
+So $18_{\le}C$, and hence $17_{\le}C\subseteq18_{\le}C$, contains no interval $[N,\infty)$, while $17_{\le}A\supseteq17A\supseteq[t_0,\infty)$.
+The element $0\in A$ joins the two conventions: it makes $17_{\le}A=17A$, and it lets every at-most sum over $C$ be read as an exact sum over $A\setminus\{a\}$.
+\end{proof}
+
+The Lean proof covers the exact convention; the at-most case is the short argument above, and it uses only $0\in A$, which the Lean statement contains.
+
+%======================================================================
+\section{Proof overview: the residue trap}\label{sec:overview}
+%======================================================================
+
+The set $A$ is the union of finite sets $S_0\subseteq S_1\subseteq\cdots$; each passage to the next set is a \emph{stage}.
+A stage serves one nonzero element $b$ that is already present and fixes its private target $n_b$.
+At the start of the stage the current set is $O$, with $0\in O\subseteq[0,v]$.
+The element $b$ carries a modulus $Q_b$ with $0<b<Q_b$, and $b$ is the only element of $O$ in its residue class modulo $Q_b$.
+Put $O'=O\setminus\{b\}$.
+The stage chooses $n_b$ with
+\[
+n_b\equiv b\pmod{Q_b}\qquad\text{and}\qquad n_b>18v .
+\]
+Every element of $A$ lies in exactly one of three classes.
+\begin{enumerate}
+\item \emph{Old elements:} the elements of $O$.
+\item \emph{New elements of the stage of $b$:} every such element that is at most $n_b$ is a multiple of $Q_b$, so it is congruent to $0$ modulo $Q_b$; the others exceed $n_b$.
+\item \emph{Elements of later stages:} every such element is strictly larger than $n_b$.
+\end{enumerate}
+Consider a representation of $n_b$ as a sum of $18$ elements of $A\setminus\{b\}$.
+No term exceeds $n_b$, so every term is old or is a new element of the stage of $b$ that is at most $n_b$; no term comes from a later stage.
+The summands that are new elements add up to $0$ modulo $Q_b$, and the whole sum is $n_b\equiv b\pmod{Q_b}$.
+Hence the old summands, which lie in $O'$, add up to $b$ modulo $Q_b$.
+With no old summand this gives $0\equiv b$, which is false since $0<b<Q_b$.
+With exactly one old summand, it is congruent to $b$, so it equals $b$, which is excluded.
+If all $18$ summands are old, their sum is at most $18v<n_b$.
+So such a representation uses $2$ to $17$ old summands from $O'$ and at least one new element.
+
+So the stage chooses its new elements below $n_b$, all multiples of $Q_b$, to avoid the finitely many quotient sums that complete such a mixed representation, while $17$-fold sums cover every large integer (Section~\ref{sec:phase}); a \emph{planting} patch covers the few targets this leaves (Section~\ref{sec:plant}), and elements above $n_b$ prepare the next stage (Section~\ref{sec:stage}).
+
+%======================================================================
+\section{Tools}\label{sec:tools}
+%======================================================================
+
+\begin{lemma}\label{lem:b5}
+Let $S$ be a $B_5$ set.
+\begin{enumerate}
+\item[(a)] If $s,t$ are multisets of at most $5$ elements of $S$ (zeros allowed) with $\Sigma s=\Sigma t$, and $x\in t$ is nonzero, then $x\in s$.
+\item[(b)] If $x>0$ and $x>5y$ for every $y\in S$, then $S\cup\{x\}$ is a $B_5$ set.
+\item[(c)] \emph{(codes)} Let $S$ be finite, $\Lab$ a finite set of labels and $\mathrm{val}:\Lab\to\N\setminus\{0\}$. An atom is an element of $S$ (its own value), a label $l$ (value $\mathrm{val}(l)$) or the empty atom $\varnothing$ (value $0$). Suppose that whenever $p,p'\in(S\sqcup\Lab\sqcup\{\varnothing\})^5$ have equal value sums, every label occurs equally often in $p$ and $p'$. Then $S\cup\mathrm{val}(\Lab)$ is a $B_5$ set.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Remove the zeros and apply the definition.
+(b) Write a sum of at most $5$ nonzero elements as $ax+r$, where $a$ is the multiplicity of $x$; then $r<x$, so $a$ and $r$ are determined by the sum, and the $B_5$ property of $S$ determines the rest.
+(c) Write each element of $\mathrm{val}(\Lab)\setminus S$ as a fixed label of that value and pad to length $5$; the hypothesis matches the label parts, and the $B_5$ property of $S$ matches the rest.
+\end{proof}
+
+\begin{lemma}[translators]\label{lem:tr}
+Let $S$ be a finite $B_5$ set, $q\ge1$, $M\in\N$ and $R\subseteq[0,q)$.
+There is a set $\Tr$ with $S\cup\Tr$ a $B_5$ set, $|\Tr|\le2|R|$, $x>M$ and $x\bmod q\in R$ for every $x\in\Tr$, and two distinct elements of $\Tr$ in each class $r\in R$.
+\end{lemma}
+
+\begin{proof}
+Add $x=r+q(M+5\max(S'\cup\{0\})+1)$ to the current set $S'$, twice for each $r\in R$, and use Lemma~\ref{lem:b5}(b).
+\end{proof}
+
+\emph{Allowed quotients.}
+In Sections~\ref{sec:phase}--\ref{sec:plant} we fix integers $Q\ge1$, $Q^+\ge1024$ and $b^+\in\N$ with $\gcd(Q,Q^+)=1$.
+In a stage, $Q=Q_b$, $b^+$ is the element served next and $Q^+$ is its modulus; Section~\ref{sec:assembly} uses $Q=1$, $Q^+=1024$, $b^+=1$ once more.
+A quotient $z\in\N$ is \emph{allowed} if $Qz\not\equiv b^+\pmod{Q^+}$; this keeps $b^+$ alone in its class for the next stage.
+Since $Q$ is invertible modulo $Q^+$, $Qx\equiv Qy$ implies $Q^+\mid x-y$; so the quotients that are not allowed form one class modulo $Q^+$, every class meets $(x,y]$ in at most $(y-x)/Q^++1$ points, and at least $(y-x)/2$ points of $(x,y]$ are allowed when $y-x\ge4$.
+
+The explicit constants and the Lean values behind ``sufficiently large'' are collected in Appendix~\ref{rem:const}.
+
+%======================================================================
+\section{Covering levels while avoiding forbidden sums}\label{sec:phase}
+%======================================================================
+
+\begin{definition}[forbidden sums]\label{def:ff}
+For finite $H,T,G\subseteq\N$, $\FF(H,T,G)$ holds if no nonempty multiset $s$ of fewer than $16$ elements of $G$ has $\Sigma s\in T$, and no multiset of exactly $16$ elements of $G$ has $\Sigma s\in H$.
+\end{definition}
+
+\begin{proposition}[one phase]\label{prop:phase}
+Let $i,\sigma\in\N$ with $C_1(\sigma+1)\le\nu=2^i$.
+Let $H,T,\Old,G,U\subseteq\N$ be finite with $|H|,|T|\le\sigma$, $QG\subseteq\Old$, $\Old$ a $B_5$ set, $|\Old|\le\nu^8$, $|G|\le3040K$, $\FF(H,T,G)$, and $\lo(i)\le u\le\hi(i)$, $u\notin H$ for every $u\in U$.
+Then there are finite $V\subseteq\N$ and $\Bad\subseteq U$ such that:
+(i) every $z\in V$ is allowed with $\lo(i)<64z\le64\hi(i)$;
+(ii) $|V|\le16K$;
+(iii) $\Old\cup QV$ is a $B_5$ set;
+(iv) $\FF(H,T,G\cup V)$;
+(v) $2^i|\Bad|\le|U|$;
+(vi) $U\setminus\Bad\subseteq16V$.
+\end{proposition}
+
+\begin{proof}
+\emph{Labels.}
+Put $E=\lo(i)/128$, an integer $\ge512$.
+Let $J_s$ and $J_b$ be the allowed quotients in $(2E,4E]$ and in $(64E,\hi(i)]$; both have at least $E$ elements, and every class modulo $Q^+$ has at most $c=2E/1024+1$ elements of $J_s$.
+The labels are $15$ rows of $K$ \emph{small} labels $(r,a)$ with range $J_s$ and $K$ \emph{big} labels $a$ with range $J_b$, so $16K$ labels in all.
+Let $\Lab$ be the set of labels and $J_l$ the range of $l\in\Lab$. A labelling $z$ picks a value $z_l\in J_l$ for each label; let $\Omega$ be the set of labellings and $\PP$ the uniform probability on $\Omega$, so $\PP(B)=|B|/|\Omega|$.
+A \emph{selection} is a map $\rho:\{1,\dots,15\}\to\{1,\dots,K\}$; there are $N=K^{15}$.
+Put $y_z(\rho)=\sum_rz_{(r,\rho(r))}\le60E$.
+A representation $(\rho,a)$, with $a$ big, has the $16$ labels $R(\rho,a)=\{(r,\rho(r))\}\cup\{a\}$ and value $y_z(\rho)+z_a$.
+For $u\in U$, $u-y_z(\rho)\in(64E,\hi(i)]$ because $u\ge128E$.
+Let $\Cand(u,z)$ be the set of $x\in J_b$ with $x+y_z(\rho)=u$ for some $\rho$.
+
+\emph{Counting facts} (Lean: the module \texttt{LabelCount} and \lean{bel_markov}).
+If a linear form $\sum\alpha_lz_l$ has $\alpha_l\ne0$, then $\PP(\sum\alpha_lz_l=\tau)\le1/|J_l|$, since fixing the other values fixes $z_l$; two equations whose coefficients have a nonzero $2\times2$ minor at labels $l,l'$ hold together with probability at most $1/(|J_l||J_{l'}|)$; if $\alpha_l=\pm1$ and every class modulo $q$ has at most $c'$ elements of $J_l$, then $\PP(q\mid\sum\alpha_lz_l-r)\le c'/|J_l|$.
+The maps $\{1,\dots,K\}\to J$ avoiding a nonempty $C\subseteq J$ number $(|J|-|C|)^K$, and $(|J|-|C|)^K\,K|C|\le|J|^{K+1}$.
+Markov: for $f:\Omega\to\N$ and $M\in\N$, $|\{f\ge M\}|\cdot M\le\sum_zf(z)$.
+Union bound: if $\Omega\ne\emptyset$ and four events each have probability at most $1/8$, some $z$ avoids all four.
+
+\emph{Four bad events.}
+$B_1$: two tuples $p,p'\in(\Old\sqcup\Lab\sqcup\{\varnothing\})^5$, with label values $Qz_l$ and some label occurring a different number of times, have equal value sums.
+There are at most $(|\Old|+16K+1)^{10}$ pairs, and each is a linear equation whose coefficient $Qd_l$ is nonzero at a label $l$ whose counts differ by $d_l\ne0$, so $\PP(B_1)\le(|\Old|+16K+1)^{10}/E\le1/8$ by (N1).
+$B_2$: $4\,\mathrm{coll}(z)\ge N$, where $\mathrm{coll}$ counts ordered pairs $\rho\ne\rho'$ with $y_z(\rho)=y_z(\rho')$; a label of $\rho$ missing from $\rho'$ has coefficient $1$, so the average of $\mathrm{coll}$ over $\Omega$ is at most $N^2/E$, and Markov with $M=N$ and (N2) gives $\PP(B_2)\le1/8$.
+$B_3$: $16\,\mathrm{cong}(z)\ge N^2$, where $\mathrm{cong}$ counts pairs with $Q^+\mid y_z(\rho)-y_z(\rho')$; the $N$ diagonal pairs always count and the others have probability at most $c/E$, so the average of $\mathrm{cong}$ is at most $N+N^2c/E$, and Markov with $M=N^2$ and (N3) gives $\PP(B_3)\le1/8$.
+
+\emph{Candidates.}
+If $z\notin B_2\cup B_3$ and $u\in U$, then $|\Cand(u,z)|>N/2$.
+Indeed, let $e$ count the selections with $u-y_z(\rho)\notin J_b$; these values are not allowed, so any two such $\rho,\rho'$ have $Q^+\mid y_z(\rho)-y_z(\rho')$, and $e^2\le\mathrm{cong}<N^2/16$.
+The other $N-e$ selections map into $\Cand(u,z)$ with at most $\mathrm{coll}(z)<N/4$ extra preimages, so $|\Cand|>N-N/4-N/4$.
+
+$B_4$: more than $|U|/2^i$ targets $u\in U$ have one of the following events.
+$P_m(u,z)$: $z\notin B_2\cup B_3$ and no big label has $z_a\in\Cand(u,z)$.
+$P_h(u,z)$: some representation $(\rho,a)$ of value $u$, label $o\in R(\rho,a)$, code $c'\in(G\sqcup\Lab\sqcup\{\varnothing\})^{15}$ (values $g$, $z_l$, $0$) and $h\in H$ satisfy $z_o+\mathrm{val}_z(c')=h$.
+$P_t(u,z)$: the same with $h\in T$ and $\varnothing\in c'$.
+Fix $u$.
+Since $\Cand$, $B_2$, $B_3$ depend only on the small labels, the avoidance count with $C=\Cand(u,z)$, $K|C|\ge K^{16}/2>0$, gives $\PP(P_m)\le2|J_b|/K^{16}\le1/(16\nu)$ by (N4) with $x=|J_b|\le\hi(i)$.
+For $P_h$, fix the data $(\rho,a,o,c',h)$, at most $NK\cdot16(|G|+16K+1)^{15}|H|$ choices; let $\alpha=\mathbf 1_R$ and $\beta_l=[l=o]+\#\{\text{slots of }c'\text{ equal to }l\}$.
+If $\beta_{l'}\ne0$ for some $l'\notin R$, the minor at $(o,l')$ is $\beta_{l'}\ne0$; if $\beta$ vanishes off $R$ but is not constant on $R$, some minor inside $R$ is nonzero; in both cases the probability is at most $1/E^2$.
+If $\beta=t$ on $R$ and $0$ elsewhere, then $t\ge\beta_o\ge1$ and $16t=\sum_l\beta_l\le16$ force $t=1$, so every slot of $c'$ is a label, and the two equations give $u=h\in H$, which is excluded; for $P_t$ this case cannot occur since $\varnothing\in c'$.
+By (N5), (N6), $\PP(P_h),\PP(P_t)\le1/(32\nu)$.
+So the expected number of bad targets is at most $|U|/(8\nu)$, and Markov with $M=\lfloor|U|/\nu\rfloor+1$ gives $\PP(B_4)<1/8$.
+
+\emph{Choice.}
+The set $\Omega$ is not empty; take $z\notin B_1\cup\dots\cup B_4$.
+Elements are selected and defined as \emph{new elements} of the phase if they have the form $Qz_l$ and the quotient $z_l$ lies in no multiset $s$ of at most $16$ elements of $G\cup\{z_{l'}:l'\in\Lab\}$ with ($|s|<16$, $\Sigma s\in T$) or ($|s|=16$, $\Sigma s\in H$); let $V$ be their quotients and $\Bad$ the targets with $P_m$, $P_h$ or $P_t$.
+Then (i), (ii) hold by construction; (iii) by Lemma~\ref{lem:b5}(c) with $\mathrm{val}(l)=Qz_l>0$, since $z\notin B_1$; (iv) because a violating multiset either lies in $G$ or contains an element of $V\setminus G$, which was filtered; (v) because $z\notin B_4$.
+For (vi), let $u\in U\setminus\Bad$: some big $a$ has $z_a\in\Cand(u,z)$, so $R(\rho,a)$ has values with sum $u$; if some value $z_o$ with $o\in R(\rho,a)$ were filtered by a multiset $\{z_o\}+t'$, then $t'$ written as a code $c'$ (with $\varnothing$ if $|t'|<15$) would witness $P_h$ or $P_t$.
+\end{proof}
+
+\begin{proposition}[one level]\label{prop:lev}
+Assume the hypotheses of Proposition~\ref{prop:phase} without $U$, with $2|\Old|\le\nu^8$ and $|G|\le1520K$.
+Then there is a finite $X$ of allowed quotients with $\lo(i)<64z\le64\hi(i)$, $|X|\le1520K$, $\Old\cup QX$ a $B_5$ set, $\FF(H,T,G\cup X)$, and $[\lo(i),\hi(i)]\setminus H\subseteq16X$.
+\end{proposition}
+
+\begin{proof}
+Put $U_0=[\lo(i),\hi(i)]\setminus H$, $X_0=\emptyset$, $W_0=U_0$.
+For $j\le94$, apply Proposition~\ref{prop:phase} with $\Old\cup QX_j$, $G\cup X_j$ and $U=W_j$ (the size hypotheses hold since $|X_j|\le16jK$), and put $X_{j+1}=X_j\cup V$, $W_{j+1}=\Bad$.
+Then $\nu^j|W_j|\le|U_0|$, and $U_0\setminus W_j\subseteq16X_j$.
+Since $|U_0|<\nu^{95}$ (Appendix~\ref{rem:const}, step (a)), $W_{95}=\emptyset$; take $X=X_{95}$.
+\end{proof}
+
+\begin{proposition}[a run of levels]\label{prop:low}
+Let $i_a\le i_b$ with $C_1\le2^{i_a}$, and let $\Old$ be a finite $B_5$ set with $4|\Old|\le256^{i_a}$.
+There is a finite $X$ of allowed quotients with $\lo(i_a)<64z\le64\hi(i_b)$, $|X|\le1600\cdot64^{i_b}$, $\Old\cup QX$ a $B_5$ set and $[\lo(i_a),\hi(i_b)]\subseteq16X$.
+\end{proposition}
+
+\begin{proof}
+Apply Proposition~\ref{prop:lev} at $j=i_a,\dots,i_b$ with $\sigma=0$, $H=T=G=\emptyset$ and $\Old\cup QY_{j-1}$, where $Y_{i_a-1}=\emptyset$ and $Y_j=Y_{j-1}\cup X^{(j)}$; the hypotheses hold because $63|Y_{j-1}|\le1520\cdot64^j$ and $4^j\ge100$.
+For $j\ge i_a$ the invariant is $[\lo(i_a),\hi(j)]\subseteq16Y_j$: for $j=i_a$, $[\lo(i_a),\hi(i_a)]\subseteq16X^{(i_a)}$ directly; for $j>i_a$, $\hi(j-1)=\lo(j)$ joins $[\lo(i_a),\hi(j-1)]\subseteq16Y_{j-1}$ and $[\lo(j),\hi(j)]\subseteq16X^{(j)}$.
+Finally $|Y_{i_b}|\le1520\cdot64^{i_b+1}/63\le1600\cdot64^{i_b}$.
+\end{proof}
+
+%======================================================================
+\section{Planting}\label{sec:plant}
+%======================================================================
+
+\begin{proposition}[planting]\label{prop:plant}
+Let $i\in\N$, $\nu=2^i$, $L=\lo(i)$, and let $b,n,v\in\N$ and finite $O,X_s,\Kc\subseteq\N$ satisfy: $64|\Kc|\le Q^+$; $C_1(1+|O|)^{18}(1+|\Kc|)^{16}\le\nu$; $O\subseteq[0,v]$; $b\in O$, $0<b<Q$, $n\equiv b\pmod Q$, and $b$ is alone in its class modulo $Q$ in $O$; $O\cup QX_s$ is a $B_5$ set; $|X_s|\le3200\cdot64^i$; $n\notin18\bigl((O\cup QX_s)\setminus\{b\}\bigr)$; and every $\kappa\in\Kc$ has $127L\le2\kappa\le129L$ and
+\begin{equation}\tag{R4}
+\text{there are no }f_1,\dots,f_4\in(O\cup QX_s)\setminus\{b\}\text{ with }f_1+\dots+f_4+Q\kappa=n.
+\end{equation}
+Then there is a finite set $P$ of allowed quotients in $(4L,13L]$ with $|P|\le14|\Kc|$, $\Kc\subseteq14P$, $O\cup Q(X_s\cup P)$ a $B_5$ set and $n\notin18\bigl((O\cup Q(X_s\cup P))\setminus\{b\}\bigr)$.
+\end{proposition}
+
+\begin{proof}
+Let $J$ be the allowed quotients in $(4L,4L+L/2]$; then $|J|\ge L/4$, and every class modulo $Q^+$ has at most $(L/2)/Q^++1$ elements of $J$.
+Each $\kappa\in\Kc$ gets $14$ planted labels; the first $13$ are free with range $J$, and $\Omega=J^{\Kc\times\{1,\dots,13\}}$.
+The planted values are $\ell_z(\kappa,j)=z_{(\kappa,j)}$ for $j\le13$ and $\ell_z(\kappa,14)=\kappa-\sum_{j\le13}z_{(\kappa,j)}$.
+The free values sum to a number in $(52L,58.5L]$, so the last value lies in $[5L,12.5L)$, every planted value lies in $(4L,13L]$, and each group sums to $\kappa$.
+Put $P_z=\{\ell_z(l)\}$; elements are selected and defined as \emph{new elements} of the planting if they have the form $Q\ell_z(l)$ for the labelling $z$ chosen below.
+We have $|O|,|\Kc|\le\nu$ and $128|\Kc|\le L$.
+
+\emph{$P_1$: some last value is not allowed.}
+For one $\kappa$ this fixes the class of $\sum_jz_{(\kappa,j)}$ modulo $Q^+$, which has probability at most $((L/2)/Q^++1)/|J|\le2/Q^++4/L$; summing over $\Kc$ gives $\PP(P_1)\le1/16$.
+
+\emph{$P_2$: the $B_5$ test of Lemma~\ref{lem:b5}(c) fails} for $O\cup QX_s$ and the planted labels.
+There are at most $(|O|+|X_s|+14|\Kc|+1)^{10}$ pairs; fix one with planted counts $c\ne c'$ and put $d=c-c'$.
+Some $\kappa$ and $j\le13$ have $d(\kappa,j)\ne d(\kappa,14)$: otherwise $d=e\ne0$ on a whole group, so $\sum c+\sum c'\ge14>10$.
+After substituting the last values, the equation has the nonzero coefficient $Q(d(\kappa,j)-d(\kappa,14))$, so its probability is at most $4/L$; by (N7), $\PP(P_2)\le1/8$.
+
+\emph{$P_3$: $n\in18\bigl((O\cup QX_s\cup QP_z)\setminus\{b\}\bigr)$.}
+Take such a sum and sort its terms: a term in $O$ is of type~1, a term not in $O$ but in $QX_s$ is of type~2, and every other term is planted; let $n_1$, $n_2$, $n_3$ be the numbers of terms of each kind.
+The hypothesis on $n$ gives $n_3\ge1$.
+The terms outside $O$ are $\equiv0\pmod Q$, so the old terms sum to $b$ modulo $Q$; as in Section~\ref{sec:overview}, $n_1\ne0$, and $n_1=1$ would force the term $b$.
+So $n_1\ge2$, $n_2\le15$, $n_3\le16$, and the sum is a code in $(O\sqcup\{\varnothing\})^{18}\times(X_s\sqcup\{\varnothing\})^{15}\times(\text{planted}\sqcup\{\varnothing\})^{16}$ with planted multiplicities $M$.
+If $M$ were constant on every group, equal to $m_\kappa$ on the group of $\kappa$, then $14\sum_\kappa m_\kappa\le16$ leaves one full group $\kappa_0$, of sum $Q\kappa_0$, and $4$ other terms in $(O\cup QX_s)\setminus\{b\}$ adding to $n-Q\kappa_0$, against (R4).
+So some coefficient $Q(M(\kappa,j)-M(\kappa,14))$ is nonzero, each code has probability at most $4/L$, and (N8) gives $\PP(P_3)\le1/8$.
+
+Since $|J|\ge L/4>0$, $\Omega\ne\emptyset$; pick $z\notin P_1\cup P_2\cup P_3$ and put $P=P_z$.
+Its values are allowed, $\kappa\in14P$, the $B_5$ property follows from Lemma~\ref{lem:b5}(c), and $z\notin P_3$ is the last claim.
+\end{proof}
+
+%======================================================================
+\section{The stage}\label{sec:stage}
+%======================================================================
+
+\begin{definition}[state]\label{def:state}
+Fix $T_0\in\N$.
+A \emph{state} is a tuple $(O,v,b,Q,i_a)$, with $O\subseteq\N$ finite and $v,b,Q,i_a\in\N$, such that:
+(S1) $0\in O\subseteq[0,v]$;
+(S2) $O$ is a $B_5$ set;
+(S3) $[T_0,v]\subseteq17O$;
+(S4) $b\in O$, $0<b<Q$, and $b$ is the only element of $O$ in its class modulo $Q$;
+(S5) every class $r\in[0,Q)$ with $r\ne b$ contains two distinct $c,c'\in O$ with $4c,4c'\le v$;
+(S6) $Q\ge1024$;
+(S7) $4Q\lo(i_a)\le3v\le6\Lambda Q\lo(i_a)$;
+(S8) $4|O|\le256^{i_a}$;
+(S9) $C_1\le2^{i_a}$.
+We write $Q_b$ for $Q$.
+\end{definition}
+
+\begin{proposition}[one stage]\label{prop:stage}
+Let $(O,v,b,Q_b,i_a)$ be a state and $b^+\in O$ nonzero.
+There are $n_b\in\N$ and a state $(O^+,v^+,b^+,Q^+,i_a^+)$ with
+(a) $v\le n_b$;
+(b) $O\subseteq O^+$;
+(c) $v<\cst x$ for every $x\in O^+\setminus O$;
+(d) $\cst n_b<v^+$;
+(e) $n_b\notin18\bigl(\{x\in O^+:x\le n_b\}\setminus\{b\}\bigr)$.
+\end{proposition}
+
+The rest of this section proves Proposition~\ref{prop:stage}.
+Fix the state and $b^+$, and write $Q=Q_b$.
+By (S7) and (S9), $\lo(i_a)\le v$, $4b<4Q\le v$ and $i_a\ge256$.
+The stage adds to $O$ the elements $Qz$, $z\in X_1\cup X_2\cup P\cup X_3$, and a set $\Tr$ of translators.
+Elements are selected and defined as \emph{new elements} of the stage if they are added in this way and do not lie in $O$; at the end of the stage they form $O^+\setminus O$.
+
+\subsection{The target and the forbidden values}
+Put $Q^+=vQ+1$, so $\gcd(Q,Q^+)=1$, $Q^+>v\ge b^+$ and $Q^+\ge1024$; from now on \emph{allowed} refers to $Q$, $Q^+$, $b^+$.
+Choose $m\ge i_a$ with
+\begin{equation}\label{eq:m}
+2^{m+1}\ge\max\bigl\{C_1(1+|O|)^{18}(1+|O|+|O|^2)^{16},\ C_1\bigl((1+|O|)^{18}+1\bigr),\ 100v,\ 14(|O|+|O|^2)+2Q^+\bigr\},
+\end{equation}
+put $L=\lo(m+1)$, and define the private target $n_b=Q\cdot64L+b$.
+Then $n_b\equiv b\pmod Q$ and $n_b\ge6400v>18v$.
+Let $H$ be the set of $y$ with $Qy+c_1+c_2=n_b$ for some $c_1,c_2\in O'$, and $T$ the set of $y$ with $Qy+t=n_b$ for some $t\in18O$.
+Then $|H|\le|O|^2$ and $|T|\le|O|^{18}$, and since $0\in O$, $Qy+\Sigma\Gamma=n_b$ with $\Gamma$ a multiset of at most $18$ elements of $O'$ gives $y\in T$.
+
+\subsection{Multiples of $Q$ that avoid the forbidden values}
+Proposition~\ref{prop:low} on the levels $i_a,\dots,m$ with $\Old=O$ gives allowed quotients $X_1\subseteq(\lo(i_a)/64,L]$ with $|X_1|\le1600\cdot64^m$, $O\cup QX_1$ a $B_5$ set and $[\lo(i_a),L]\subseteq16X_1$.
+$\FF(H,T,X_1)$ holds: $y\in H$ gives $y\ge64L-2v>16L$, $y\in T$ gives $y>15L$, and quotients in $X_1$ are at most $L$.
+Proposition~\ref{prop:lev} at level $m+1$ with $\sigma=(1+|O|)^{18}$, $H$, $T$, $\Old=O\cup QX_1$ and $G=X_1$ (hypotheses by \eqref{eq:m}, $|H|\le|O|^2\le\sigma$, $|T|\le\sigma$ and (St1)) gives allowed quotients $X_2\subseteq(L/64,\hi(m+1)]$ with $|X_2|\le1520\cdot64^{m+1}$, $O\cup Q(X_1\cup X_2)$ a $B_5$ set, $\FF(H,T,X_1\cup X_2)$ and $[L,\hi(m+1)]\setminus H\subseteq16X_2$.
+Every element of $Q(X_1\cup X_2)$ is a multiple of $Q$; those not in $O$ are new elements of the stage.
+
+\begin{lemma}[residue trap]\label{lem:trap}
+With $S_2=O\cup Q(X_1\cup X_2)$, $n_b\notin18(S_2\setminus\{b\})$.
+\end{lemma}
+
+\begin{proof}
+Let $\Gamma$ be the multiset of the terms in $O$ of an $18$-fold sum in $S_2\setminus\{b\}$ equal to $n_b$.
+Every other term is $Qz$ with $z\in X_1\cup X_2$, a multiple of $Q$, so the argument of Section~\ref{sec:overview} gives $2\le|\Gamma|\le17$.
+If $|\Gamma|=2$, the $16$ quotients sum to some $y\in H$; if $3\le|\Gamma|\le17$, between $1$ and $15$ quotients sum to some $y\in T$.
+Both contradict $\FF(H,T,X_1\cup X_2)$.
+\end{proof}
+
+\subsection{The planting patch}
+\emph{Heads.} For every $r$ there are $y,y'\in O'$ with $y+y'\equiv r\pmod Q$ and $4y,4y'\le v$: among $r_1\in\{0,1,2\}$, pick one with $r_1\ne b$ and $r-r_1\not\equiv b$, and use (S5).
+
+\emph{Group values.}
+For $c\in O$, heads with $Q\mid c+y+y'$ give $\kappa_1(c)=64L-(c+y+y')/Q$, so $Q\kappa_1(c)+b+c+y+y'=n_b$.
+For $c_1,c_2\in O'$ with $Q\mid n_b-c_1-c_2$, heads with $y+y'\equiv b$ give $\kappa_2(c_1,c_2)=64L+(2b-c_1-c_2-y-y')/Q$, so $Q\kappa_2+c_1+c_2+y+y'=n_b+b$.
+Both lie in $[\frac{127}2L,\frac{129}2L]$ since $3v\le L/2$.
+Let $\Kc$ be the set of these values; $|\Kc|\le|O|+|O|^2$.
+(R4) holds for $S_2$: the equation reads $\sum f_j=b+c+y+y'$ or $\sum f_j+b=c_1+c_2+y+y'$, and Lemma~\ref{lem:b5}(a) in $S_2$ puts $b$ among the $f_j$ or among $c_1,c_2,y,y'$, all of which differ from $b$.
+
+Proposition~\ref{prop:plant} at level $m+1$ with $X_s=X_1\cup X_2$, $|X_s|\le3200\cdot64^{m+1}$ (hypotheses by \eqref{eq:m}, $64|\Kc|\le v<Q^+$ from (St2), Lemma~\ref{lem:trap} and (R4)) gives allowed quotients $P\subseteq(4L,13L]$ with $\Kc\subseteq14P$, such that $S_3=O\cup Q(X_1\cup X_2\cup P)$ is a $B_5$ set and $n_b\notin18(S_3\setminus\{b\})$.
+The planted elements $Qz$ are multiples of $Q$ below $n_b$, and they are not in $O$ since $Qz>4QL>v\ge\max O$; so they are new elements of the stage.
+
+\subsection{Elements above the target}
+Lemma~\ref{lem:tr} with $S=S_3$, $q=Q^+$, $M=n_b$ and $R=[0,Q^+)\setminus\{b^+\}$ gives translators, all above $n_b$ and none congruent to $b^+$ modulo $Q^+$, with $|\Tr|\le2Q^+$ and $S_3\cup\Tr$ a $B_5$ set.
+Put $i_2=m+2+d$ with $d=25600\,Q^++\cst n_b+4\max\Tr+1$.
+Proposition~\ref{prop:low} with $\Old_3=S_3\cup\Tr$ (where $4|\Old_3|\le256^{m+2}$ by (St1) with $t=|P|+|\Tr|\le14(|O|+|O|^2)+2Q^+\le2^{m+1}$ by \eqref{eq:m}) on the levels $m+2,\dots,i_2$ gives allowed quotients $X_3\subseteq(\lo(m+2)/64,\hi(i_2)]$ with $|X_3|\le1600\cdot64^{i_2}$, $\Old_3\cup QX_3$ a $B_5$ set and $[\lo(m+2),\hi(i_2)]\subseteq16X_3$.
+Every $z\in X_3$ has $Qz>Q\Lambda L/64\ge65QL>n_b$ (Appendix~\ref{rem:const}, step (b)).
+Put $O^+=\Old_3\cup QX_3$ and $v^+=Q\hi(i_2)$.
+
+\begin{lemma}[coverage]\label{lem:cover}
+$(v,v^+]\subseteq17O^+$.
+\end{lemma}
+
+\begin{proof}
+Let $g\in(v,v^+]$.
+(F1) Every $y\in[\lo(i_a),\hi(i_2)]\setminus H$ lies in $16(X_1\cup X_2\cup X_3)$, by the three ranges $y\le L$, $L<y<\lo(m+2)$, $y\ge\lo(m+2)$.
+(F2) If $c\in O$, $c\equiv g\pmod Q$ and $4c\le v$, then $y=(g-c)/Q$ satisfies $\lo(i_a)\le y\le\hi(i_2)$, since $g-c>3v/4\ge Q\lo(i_a)$ by (S7).
+(F3) If moreover $y\notin H$, then $g=c+Qy\in17O^+$ by (F1).
+(F4) If $g+c=n_b$ with $c\in O'$, then $g=Q\kappa_1(c)+b+y_1+y_1'\in(14+3)O^+$, where $y_1,y_1'$ are the heads of $\kappa_1(c)$.
+
+If $g\equiv b$, take $c=b$ in (F2).
+If $y\notin H$, use (F3); otherwise $Qy+c_1+c_2=n_b$, and $g=n_b+b-c_1-c_2=Q\kappa_2(c_1,c_2)+y_2+y_2'+0\in17O^+$, where $y_2,y_2'$ are the heads of $\kappa_2(c_1,c_2)$.
+If $g\not\equiv b$, (S5) gives distinct $c,c'$ in the class of $g$, with $y,y'$ from (F2).
+If $y\notin H$ or $y'\notin H$, use (F3).
+Otherwise $Qy+c_1+c_2=n_b=Qy'+c_3+c_4$ with $c_j\in O'$, so $c_1+c_2+c'=c_3+c_4+c$.
+If $c\ne0$, Lemma~\ref{lem:b5}(a) in $O$ puts $c$ in $\{c_1,c_2,c'\}$; as $c\ne c'$, say $c=c_1$, so $g+c_2=n_b$ and (F4) applies; if $c=0$, then $c'\ne0$ lies in $\{c_3,c_4,c\}$ and $c'\ne c$, say $c'=c_3$, so $g+c_4=n_b$ and (F4) applies.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:stage}]
+Let $i_a^+=j$ be the level given by (St3) with $q=Q^+$, $e=|\Old_3|$ and $x=|X_3|$; note $i_2\ge m+2+25600\,Q^+$.
+All quotients used lie in $(\lo(i_a)/64,\hi(i_2)]$, and every translator is below $i_2/4<v^+/4$.
+(S1): $0\in O^+$; elements of $O$ are at most $v$, $Qz\le v^+$, and translators are below $v^+/4$.
+(S2): the upper run.
+(S3): $[T_0,v]\subseteq17O$ and Lemma~\ref{lem:cover}.
+(S4): $b^+\le v<Q^+$; an element of $O$ congruent to $b^+$ equals $b^+$ since $O\subseteq[0,v]$; quotients are allowed; translators avoid the class by the choice of $R$.
+(S5): two translators in every class $r\ne b^+$, below $v^+/4$.
+(S6): $Q^+\ge1024$.
+(S7)--(S9): (St3), with $C_1=2^{256}\le2^j$ (Appendix~\ref{rem:const}, step (d)).
+For the conclusions: (a) and (b) are clear.
+(c) A quotient $z$ has $z>\lo(i_a)/64$, and $v\le2\Lambda Q\lo(i_a)=\cst Q\lo(i_a)/64<\cst Qz$ by (S7); a translator exceeds $n_b\ge v$.
+(d) $\cst n_b<i_2<\hi(i_2)\le v^+$.
+(e) Translators and $QX_3$ exceed $n_b$, so the elements of $O^+$ that are at most $n_b$ lie in $S_3$, and the planting step applies.
+\end{proof}
+
+%======================================================================
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:assembly}
+%======================================================================
+
+\emph{The first state.}
+Let $T_0=\lo(256)$.
+The set $\{0,1\}$ is a $B_5$ set.
+Lemma~\ref{lem:tr} with $S=\{0,1\}$, $q=1024$, $M=1$ and $R=[0,1024)\setminus\{1\}$ gives $\Tr_0$ with $|\Tr_0|\le2048$, so $\Old_0=\{0,1\}\cup\Tr_0$ is a $B_5$ set with $4|\Old_0|\le8200\le256^{256}$.
+Put $i_b=\max\Tr_0+256$, apply Proposition~\ref{prop:low} with $Q=1$, $Q^+=1024$, $b^+=1$, $\Old_0$ and the levels $256,\dots,i_b$, and let $X$ be the output.
+Then $s_0=(\Old_0\cup X,\hi(i_b),1,1024,i_b)$ is a state: (S1), (S2), (S6) are immediate; (S3) holds by adding the term $0$ to $16X$; (S4) holds because $0$ and $\Tr_0$ avoid the class of $1$ (choice of $R$) and $1\cdot z\not\equiv1$ for allowed $z$; (S5) holds by the translators, since $4x\le\hi(i)$ for $x\le i$; (S7) reads $4\cdot1024\lo(i_b)\le3\hi(i_b)\le6\Lambda\cdot1024\lo(i_b)$ (Appendix~\ref{rem:const}, step (c)); and (S8), (S9) hold since $|\Old_0\cup X|\le2050+1600\cdot64^{i_b}$ and $i_b\ge256$.
+
+\emph{The recursion.}
+Let $\pi:\N^2\to\N$ be a pairing bijection with $\pi(a,i)\ge i$ (in Lean, \lean{Nat.pair}), and let $a_j$ be the first coordinate of $\pi^{-1}(j)$.
+Given $s_j$, apply Proposition~\ref{prop:stage} with $b^+=a_j$ if $a_j$ is a nonzero element of $O(s_j)$, and with $b^+=b(s_j)$ otherwise; call the outputs $n_j$ and $s_{j+1}$.
+Write $S_j=O(s_j)$, $v_j=v(s_j)$, and $A=\bigcup_jS_j$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Take $t_0=T_0$.
+By Proposition~\ref{prop:stage}(a),(d), $v_{j+1}>\cst n_j\ge n_j\ge v_j$, so $v_j\to\infty$ and $n_j$ increases strictly.
+(i) $0\in S_0$.
+(ii) $[T_0,v_j]\subseteq17S_j\subseteq17A$ for all $j$.
+\emph{Later stages stay above the target:} if $x\in A\setminus S_{j+1}$ first appears in $S_{j'+1}$ with $j'>j$, then $\cst x>v_{j'}\ge v_{j+1}>\cst n_j$ by (c), so $x>n_j$.
+\emph{Every nonzero element is served:} if $a\in S_i$ is nonzero, then at $j=\pi(a,i)\ge i$ we have $a\in S_j$ and $a_j=a$, so $b(s_{j+1})=a$; let $j(a)$ be the least index with $b(s_{j(a)})=a$ and $n_a=n_{j(a)}$.
+(iii) An $18$-fold sum equal to $n_a$ in $A\setminus\{a\}$ has all terms at most $n_a$, so in $S_{j(a)+1}$, against Proposition~\ref{prop:stage}(e).
+(iv) $a\ne a'$ gives $j(a)\ne j(a')$, and $n_j$ increases strictly.
+\end{proof}
+
+%======================================================================
+\section{Formal verification, open questions and disclosures}\label{sec:lean}
+%======================================================================
+
+The Lean~4 proof is public at \url{https://github.com/max-otc/crx-erdos-881} \cite{L}.
+The file \texttt{Challenge.lean} restates the Formal Conjectures definitions over Mathlib alone and states the two theorems.
+Its text, verbatim from commit \texttt{8768f51} with the proofs left as \texttt{sorry} as the challenge format requires, is:
+
+\begin{Verbatim}[fontsize=\scriptsize,frame=single,framesep=1.5mm]
+module
+
+public import Mathlib
+
+/-!
+# Erdős Problem 881: the answer is no
+
+Let `A` be an additive basis of order `k` that is minimal: if `B ⊆ A` is infinite, then `A \ B` is
+not a basis of order `k`. The question asks whether there must exist an infinite `B ⊆ A` such that
+`A \ B` is a basis of order `k + 1` (https://www.erdosproblems.com/881).
+
+"Basis" means asymptotic basis: every sufficiently large natural number is a sum of exactly `k`
+elements, repetition allowed. This is the reading of `Erdos881.erdos_881` in Formal Conjectures.
+-/
+
+@[expose] public section
+
+open Filter
+
+namespace Erdos881
+
+/-- `A` is an asymptotic additive basis of order `k`: every sufficiently large natural number is a
+sum of exactly `k` elements of `A`, repetition allowed. -/
+def IsAsymptoticAddBasisOfOrder (A : Set ℕ) (k : ℕ) : Prop :=
+  ∀ᶠ n in atTop, ∃ f : Fin k → ℕ, (∀ i, f i ∈ A) ∧ ∑ i, f i = n
+
+/-- `A` is an asymptotic additive basis of order `k`, and `A \ B` is not one for any infinite
+`B ⊆ A`. -/
+def IsMinimalAsymptoticAddBasisOfOrder (k : ℕ) (A : Set ℕ) : Prop :=
+  IsAsymptoticAddBasisOfOrder A k ∧
+    ∀ ⦃B : Set ℕ⦄, B ⊆ A → B.Infinite → ¬ IsAsymptoticAddBasisOfOrder (A \ B) k
+
+/-- The answer to Erdős Problem 881 is no. -/
+theorem erdos_881_disproof :
+    ¬ ∀ (k : ℕ) (A : Set ℕ), IsMinimalAsymptoticAddBasisOfOrder k A →
+      ∃ (B : Set ℕ), B ⊆ A ∧ B.Infinite ∧ IsAsymptoticAddBasisOfOrder (A \ B) (k + 1) := by
+  sorry
+
+/-- The counterexample has order `17` and contains `0`, so it also answers the question with "a sum
+of at most `k` elements" in place of "a sum of exactly `k` elements". -/
+theorem erdos_881_counterexample :
+    ∃ A : Set ℕ, 0 ∈ A ∧ IsMinimalAsymptoticAddBasisOfOrder 17 A ∧
+      ∀ B ⊆ A, B.Infinite → ¬ IsAsymptoticAddBasisOfOrder (A \ B) 18 := by
+  sorry
+
+end Erdos881
+
+end
+\end{Verbatim}
+
+\texttt{Solution.lean} proves both theorems from the modules \texttt{Erdos881.*}: the first is the negation of the question (one value of $k$ suffices, since the question quantifies over all $k$), and the second is Corollary~\ref{cor:main} in the exact convention.
+The statement \lean{ResidueTrap 17} is Theorem~\ref{thm:main}, with the targets given by a map injective on $A\setminus\{0\}$.
+
+\emph{Axioms.}
+The repository README records the axioms of the development as
+\begin{center}
+\texttt{propext}, \quad\texttt{Classical.choice}, \quad\texttt{Quot.sound},
+\end{center}
+and its comparator configuration (\texttt{comparator.json}) permits exactly these three axioms for \lean{Erdos881.erdos_881_disproof} and \lean{Erdos881.erdos_881_counterexample}.
+The repository metadata (\texttt{formalization.yaml}) records zero \texttt{sorry}, a Lean build of the final theorem on 1~December 2026, an independent clean rebuild on Formal Conjectures main (commit \texttt{b95b16c}), a kernel-checked equivalence between \texttt{Challenge.lean} and the negation of the Formal Conjectures statement \lean{erdos_881}, and an independent kernel re-check with \texttt{lean4checker} on all modules.
+The same file classifies this check as an AI-system review and states that no human referee has reviewed the proof; the repository holds no log of these checks.
+The toolchain is \texttt{leanprover/lean4:v4.35.0-rc2}, with Mathlib at tag \texttt{v4.35.0-rc2} (commit \texttt{065356127b1d}).
+The proof is registered on Palomar as \texttt{PALOMAR-2026-12-03-000121} \cite{Pal}, and Formal Conjectures pull request \#9223 \cite{FC3} proposes to mark \lean{erdos_881} as disproved with this proof.
+
+\emph{Step-to-Lean map.} Declarations outside \texttt{Challenge}, \texttt{Defs} and \texttt{Solution} are in \texttt{Erdos881No}.
+
+\begin{center}\scriptsize
+\begin{tabular}{@{}>{\raggedright}p{4.2cm}>{\raggedright\arraybackslash}p{10.0cm}@{}}
+\toprule
+Paper & Lean declarations \\
+\midrule
+Thm~\ref{thm:main}, Cor~\ref{cor:main} (exact) & \lean{ResidueTrap}, \lean{residueTrap17_of_nodes}, \lean{not_basis_of_private}, \lean{not_erdos_881_of_residueTrap}, \lean{erdos_881_counterexample}, \lean{erdos_881_disproof} \\
+Padding, Cor~\ref{cor:main} (at most), Thm~A & not formalised \\
+Lemmas~\ref{lem:b5}, \ref{lem:tr}; counting facts & \lean{B5.mem_of_sum_eq}, \lean{B5.insert_large}, \lean{B5_of_codes}, \lean{stage_translators}; \texttt{LabelCount} lemmas, \lean{bel_markov} \\
+Appendix~\ref{rem:const} & \lean{bel_n1}--\lean{bel_n5}, \lean{PLANT_p2_num}, \lean{p3_num}, \lean{stage_num1}--\lean{stage_num4}, \lean{stage_level} \\
+Props~\ref{prop:phase}--\ref{prop:plant} & \lean{BEL}, \lean{bel_abstract}, \lean{LEV}, \lean{LOW}, \lean{PLANT}, \lean{PLANT_p1}, \lean{PLANT_p2}, \lean{p3_code}, \lean{PLANT_p3} \\
+Section~\ref{sec:stage} & \lean{IsSt17}, \lean{stage_pick}, \lean{stage_forbFree}, \lean{stage_private}, \lean{stage_heads}, \lean{stage_R4_type1}, \lean{stage_R4_type2}, \lean{stage_cover}, \lean{stage_step} \\
+Section~\ref{sec:assembly} & \lean{start_state}, \lean{start_state_exists_translators} ($|\Tr_0|\le2048$), \lean{residueTrap_of_stage}, \lean{not_erdos_881_of_nodes} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remark}[orders $k\ge13$]\label{rem:k13}
+The same finite-counting construction is expected to extend to every $k\ge13$, with $w=k-1$ in place of $16$ and constants that depend on $w$.
+This extension is work in progress; it is not formalised and is not claimed in this paper.
+Apart from $k=17$, every order $k\ge3$ remains open.
+If the extension holds, it leaves the orders $3\le k\le12$ open.
+
+\emph{Where the method stops.} In the extension, level $i$ covers $[2^{\gamma i},2^{\gamma(i+1)}]$ with rows of $2^{\beta i}$ labels, and the old set has at most $2^{\theta i}$ elements. The counts need six inequalities between these exponents, among them $\theta\ge\beta+1$, $\gamma\ge10\theta+1$ and $\beta w\ge\gamma+2$; the $10$ is the power of the old-set size in the $B_5$ test of $B_1$ (pairs of $5$-tuples), as in (N1). Chained, these three give $\beta(w-10)\ge13$, so the method needs $w\ge11$, that is $k\ge12$; with our choice of exponents, all six hold for $w\ge12$, that is $k\ge13$. For $k\le11$ the counts do not close; whether they close at $k=12$ is open.
+\end{remark}
+
+\emph{Use of AI.}
+The construction, the proofs and the Lean code were produced by AI models (Claude) in a research process run by CRX, and the text of this paper was drafted by the same models.
+The Lean kernel checks the main theorem, in the form of Theorem~\ref{thm:main} and Corollary~\ref{cor:main} in the exact convention, against \texttt{Challenge.lean}, which restates the Formal Conjectures statement \lean{erdos_881}; the check of that equivalence is recorded in \texttt{formalization.yaml}, without a log (Section~\ref{sec:lean}).
+On 3 December 2026 C. Camelo checked an earlier note of the proof and the Lean files of \cite{L} by hand.
+AI systems are not authors of this paper.
+
+\appendix
+\section{The explicit constants}\label{rem:const}
+The Lean proof takes $\Lambda=4^{47}=2^{94}$, $C_1=2^{256}$ and $\cst=128\Lambda$.
+``Sufficiently large'' means that the following inequalities, each checked in Lean in the cited lemma, and the elementary size facts used in the text (such as $4^j\ge100$, $\lo(j)\ge2^j$ and $13\lo(j)\le\hi(j)$) hold.
+Let $i\ge256$, $\nu=2^i$, $K=64^i=\nu^6$, $E=\lo(i)/128=\nu^{94}/128$, $N=K^{15}$ and $c=2E/1024+1$; the letters $o,x,g,\kappa,\sigma,t,q,e$ denote natural numbers.
+\emph{One phase} (\lean{bel_n1}--\lean{bel_n5}, module \texttt{Core\_BEL}). If $C_1(\sigma+1)\le\nu$, $o\le\nu^8$, $x\le\hi(i)$ and $g\le3040K$, then
+(N1) $8(o+16K+1)^{10}\le E$; (N2) $32N\le E$; (N3) $128(NE+N^2c)\le N^2E$; (N4) $32\nu x\le K^{16}$; (N5), (N6) $32\nu K^{16}\cdot16(g+16K+1)^{15}\sigma\le E^2$, used for $|H|\le\sigma$ and for $|T|\le\sigma$.
+\emph{Planting} (\lean{PLANT_p2_num} in \texttt{Core\_PLANT\_p2}, \lean{p3_num} in \texttt{Core\_PLANT\_p3core}). If $C_1(1+o)^{18}(1+\kappa)^{16}\le\nu$ and $x\le3200\cdot64^i$, then
+(N7) $32(o+x+14\kappa+1)^{10}\le\lo(i)$ and (N8) $32(o+1)^{18}(x+1)^{15}(14\kappa+1)^{16}\le\lo(i)$; Lean proves (N8) with $64$ in place of $32$.
+\emph{Stage sizes} (\lean{stage_num1}--\lean{stage_num3}, module \texttt{Core\_stageD}). If $256\le i_a\le m$, $1\le o$, $4o\le256^{i_a}$ and $t\le2^{m+1}$, then
+(St1) $2(o+1600\cdot64^m)\le256^{m+1}$ and $4(o+1600\cdot64^m+1520\cdot64^{m+1}+t)\le256^{m+2}$; (St2) $64(o+o^2)\le\lo(i_a)$.
+\emph{Next level} (\lean{stage_level}, \lean{stage_num4}, module \texttt{Core\_stageD}). If $Q,q\ge1$, $m\ge256$ and $i_2\ge m+2+25600\,q$, then (St3) there is $j\ge256$ with $4q\lo(j)\le3Q\hi(i_2)\le6\Lambda q\lo(j)$, and $4(e+x)\le256^j$ whenever $4e\le256^{m+2}$ and $x\le1600\cdot64^{i_2}$.
+For the proof, let $j+1$ be least with $3Q\hi(i_2)<4q\lo(j+1)$; it is at least $1$ because $3Q\hi(i_2)\ge\hi(i_2)>i_2\ge4q$. Then $256^{i_2}\le2q\cdot256^j$, and $25600\,q\le i_2-m-2$ lets $256^{i_2}$ absorb $4(e+x)\cdot4q$.
+Each of (N1)--(N8), (St1) and (St2) compares powers of $\nu$ or of $256$; for example (N4) reads $32\cdot2^{94}\nu^{95}\le\nu^{96}$.
+Four steps depend on the specific values, not only on their size:
+(a) one level takes $95$ phases because $\hi(i)=2^{94(i+1)}<\nu^{95}$ for $i>94$ (\lean{LEV}, via \lean{LEV_iterate_phase} with $N=95$, module \texttt{Core\_LEV});
+(b) the upper run lies above $n_b$ because $\Lambda/64\ge65$ (inside \lean{stage_step}, module \texttt{Core\_stage\_step});
+(c) (St2) uses $8\cdot256^{2i_a}\le\Lambda^{i_a}$, and the first state of Section~\ref{sec:assembly} uses $4\cdot1024\le3\Lambda$;
+(d) Section~\ref{sec:assembly} starts at level $256=\log_2C_1$, and Section~\ref{sec:stage} uses $C_1\le2^j$ for $j\ge256$.
+
+\begin{thebibliography}{CSY24}
+
+\bibitem[Bl]{Bl}
+T.~F. Bloom, \emph{Erd\H{o}s Problem \#881}, \url{https://www.erdosproblems.com/881}, accessed 3 December 2026.
+
+\bibitem[CSY24]{CSY}
+S.-Q. Chen, C.~S\'andor and Q.-H. Yang, \emph{On a problem of Nathanson related to minimal asymptotic bases of order $h$}, C. R. Math. Acad. Sci. Paris \textbf{362} (2024), 71--76, \url{https://doi.org/10.5802/crmath.530}; arXiv:2301.11148.
+
+\bibitem[EG80]{EG80}
+P.~Erd\H{o}s and R.~L. Graham, \emph{On the bases with an exact order}, Acta Arith. \textbf{37} (1980), 201--207.
+
+\bibitem[Er98]{Er98}
+P.~Erd\H{o}s, \emph{Some of my new and almost new problems and results in combinatorial number theory}, Number theory (Eger, 1996) (1998), 169--180. MR~1628841.
+
+\bibitem[FC]{FC}
+Formal Conjectures, \texttt{FormalConjectures/ErdosProblems/881.lean}, statement \texttt{erdos\_881}, added by S.~Roy in pull request \#1351, \url{https://github.com/google-deepmind/formal-conjectures}.
+
+\bibitem[FC2]{FC2}
+Formal Conjectures, pull request \#7858, \emph{feat(ErdosProblems/881): add solved variants for k = 2}, opened 8 November 2026, \url{https://github.com/google-deepmind/formal-conjectures/pull/7858}.
+
+\bibitem[FC3]{FC3}
+Formal Conjectures, pull request \#9223, \emph{feat(ErdosProblems/881): mark as disproved with a formal proof}, opened 3 December 2026, \url{https://github.com/google-deepmind/formal-conjectures/pull/9223}.
+
+\bibitem[Fo]{Fo}
+Erd\H{o}s problems forum, thread on Problem \#881, post of 3 May 2026, \url{https://www.erdosproblems.com/forum/thread/881}.
+
+\bibitem[Gr07]{Gr07}
+G.~Grekos, \emph{Extremal problems about asymptotic bases: a survey}, Integers \textbf{7}(2) (2007), \#A16.
+
+\bibitem[L]{L}
+\emph{crx-erdos-881}, Lean~4 proof of the negative answer to Erd\H{o}s Problem \#881, commit \texttt{8768f51}, \url{https://github.com/max-otc/crx-erdos-881}.
+
+\bibitem[Na93]{Na93}
+J.~C.~M. Nash, \emph{Some applications of a theorem of M. Kneser}, J. Number Theory \textbf{44} (1993), 1--8.
+
+\bibitem[Na22]{Na22}
+M.~B. Nathanson, \emph{A new class of minimal asymptotic bases}, in: Combinatorial and Additive Number Theory V, Springer, New York, 2022; arXiv:2006.14562.
+
+\bibitem[Pal]{Pal}
+Palomar registry, entry \texttt{PALOMAR-2026-12-03-000121}, version 1, \url{https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000121&version=1}.
+
+\bibitem[Pl04]{Pl04}
+A.~Plagne, \emph{\`A propos de la fonction $X$ d'Erd\H{o}s et Graham}, Ann. Inst. Fourier \textbf{54} (2004), 1717--1767.
+
+\bibitem[Ta26]{Ta26}
+M.~Tang, \emph{Minimal asymptotic $g$-adic bases from arbitrary partitions}, arXiv:2610.23152, 2026.
+
+\end{thebibliography}
+
+\end{document}

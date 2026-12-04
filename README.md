@@ -1,5 +1,7 @@
 # crx-erdos-881: Erdős Problem 881
 
+Paper: [*Erdős Problem #881 has a negative answer at order 17*](paper/erdos-881-paper.pdf) ([TeX](paper/erdos-881-paper.tex)), Max Guillabert (CRX) and C. Camelo (University of Warwick), 4 December 2026.
+
 Lean 4 proof that the answer to [Erdős Problem 881](https://www.erdosproblems.com/881) is no.
 
 Author: Max Guillabert, Co-founder, [CRX](https://crxfx.com).
@@ -20,4 +22,4 @@ Two-page proof note: [`paper/erdos-881-note.pdf`](paper/erdos-881-note.pdf).
 
 ## Use of AI
 
-The construction, the proof and the Lean code were found and written by AI systems (Claude models, Anthropic) in a research process run by [CRX](https://crxfx.com). No human mathematician has yet checked the proof.
+The construction, the proof and the Lean code were found and written by AI systems (Claude models, Anthropic) in a research process run by [CRX](https://crxfx.com). On 3 December 2026 C. Camelo checked an earlier note of the proof and the Lean files by hand.
