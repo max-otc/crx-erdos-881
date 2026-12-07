@@ -4,6 +4,7 @@ Paper: [*Erdős Problem #881 has a negative answer at order 17*](paper/erdos-881
 
 
 Every order k ≥ 17 (7 December 2026, Corollary 1.3 of the paper): a dilation {u} ∪ m·A of the order-17 example gives a counterexample at every order k ≥ 18. The extension was first given in *Infinite deletions from asymptotic bases* (Anhui University, 2026, [ResearchGate](https://www.researchgate.net/publication/418888726_Infinite_deletions_from_asymptotic_bases)). The corollary is a paper proof with two independent checks; the Lean proof covers k = 17.
+
 Lean 4 proof that the answer to [Erdős Problem 881](https://www.erdosproblems.com/881) is no.
 
 Author: Max Guillabert, Co-founder, [CRX](https://crxfx.com).
