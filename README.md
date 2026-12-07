@@ -1,6 +1,6 @@
 # crx-erdos-881: Erdős Problem 881
 
-Paper: [*Erdős Problem #881 has a negative answer at order 17*](paper/erdos-881-paper.pdf) ([TeX](paper/erdos-881-paper.tex)), Max Guillabert (CRX) and C. Camelo (University of Warwick), 4 December 2026.
+Paper: [*Erdős Problem #881 has a negative answer at order 17*](paper/erdos-881-paper.pdf) ([TeX](paper/erdos-881-paper.tex)), Max Guillabert (CRX) and C. Camelo (University of Warwick), 4 December 2026. arXiv: [2612.07791](https://arxiv.org/abs/2612.07791).
 
 Lean 4 proof that the answer to [Erdős Problem 881](https://www.erdosproblems.com/881) is no.
 

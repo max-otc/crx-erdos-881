@@ -18,6 +18,12 @@ sources:
   - title: "Erdős Problem 881 has a negative answer (counterexample of order 17)"
     type: original-proof
     relationship: other
+  - title: "Erdős Problem #881 has a negative answer at order 17"
+    authors: ["Max Guillabert", "C. Camelo"]
+    type: original-proof
+    location: "https://arxiv.org/abs/2612.07791"
+    relationship: other
+    note: "The paper of this proof (arXiv:2612.07791)."
   - title: "Erdős Problem 881"
     authors: ["Thomas F. Bloom"]
     type: other
@@ -45,7 +51,7 @@ automation:
       models: ["claude-opus-5-5"]
       framework: "Claude Code"
       tool_setup: "The construction, the proof and the Lean development were found and written by AI systems (Claude models, Anthropic) in a research process run by CRX."
-  notes: "No human mathematician has yet checked the proof."
+  notes: "On 3 December 2026 C. Camelo (University of Warwick) checked an earlier note of the proof and the Lean files by hand."
 fidelity:
   divergences: >-
     "Basis of order k" is read as: every sufficiently large natural number is a sum of exactly k
@@ -53,6 +59,6 @@ fidelity:
     counterexample contains 0.
 review:
   status: agent-reviewed
-  notes: "Paper proof read by independent AI readers (five passes for k >= 13). Lean build of the final theorem on 2026-12-01; independent clean rebuild on Formal Conjectures main b95b16c and a kernel-checked equivalence between Challenge and the negation of Formal Conjectures erdos_881 on 2026-12-01; independent kernel re-check (lean4checker) passed on all modules. Palomar's own Comparator check follows submission. No human referee has reviewed the proof yet."
+  notes: "Paper proof read by independent AI readers (five passes for k >= 13). Lean build of the final theorem on 2026-12-01; independent clean rebuild on Formal Conjectures main b95b16c and a kernel-checked equivalence between Challenge and the negation of Formal Conjectures erdos_881 on 2026-12-01; independent kernel re-check (lean4checker) passed on all modules. Palomar's own Comparator check follows submission. On 3 December 2026 C. Camelo checked an earlier note of the proof and the Lean files by hand. No journal referee has reviewed the proof yet."
 acknowledgements: >-
   Research process run by CRX (https://crxfx.com).
