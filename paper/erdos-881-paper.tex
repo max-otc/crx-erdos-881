@@ -83,7 +83,7 @@ C.~Camelo, University of Warwick
 Erd\H{o}s Problem \#881 asks whether every minimal asymptotic basis $A$ of order $k$ has an infinite $B\subseteq A$ such that $A\setminus B$ is a basis of order $k+1$.
 We prove that the answer is negative for $k=17$: there is such an $A$, with $0\in A$, for which no infinite $B\subseteq A$ leaves a basis of order $18$.
 The exact-sum version is verified in Lean~4 with no \texttt{sorry}; since $0\in A$, a short argument on paper gives the at-most version.
-The construction is expected to extend to every $k\ge13$; this is work in progress and is not claimed here. If it holds, it leaves $3\le k\le12$ open.
+A dilation lifts the example to every order $k\ge17$ (Corollary~\ref{cor:lift}); this extension was first given in \cite{In26}. The construction itself is expected to extend to every $k\ge13$; that is not claimed here.
 \end{abstract}
 
 %======================================================================
@@ -185,6 +185,20 @@ For nonzero $a\in B$, $C\cup\{0\}\subseteq A\setminus\{a\}$ because $0\in A$.
 By the padding lemma, $18_{\le}C=18(C\cup\{0\})\subseteq18(A\setminus\{a\})$, which misses $n_a$.
 So $18_{\le}C$, and hence $17_{\le}C\subseteq18_{\le}C$, contains no interval $[N,\infty)$, while $17_{\le}A\supseteq17A\supseteq[t_0,\infty)$.
 The element $0\in A$ joins the two conventions: it makes $17_{\le}A=17A$, and it lets every at-most sum over $C$ be read as an exact sum over $A\setminus\{a\}$.
+\end{proof}
+
+\begin{corollary}[every order $k\ge17$]\label{cor:lift}
+For every $k'\ge17$ there is a minimal asymptotic additive basis $A'$ of order $k'$ with $0\in A'$ such that $A'\setminus B'$ is not an asymptotic additive basis of order $k'+1$ for any infinite $B'\subseteq A'$, in the exact and in the at-most convention.
+\end{corollary}
+
+\begin{proof}
+This extension was first given in \cite{In26}; we include a short proof. For $k'=17$ take $A'=A$. Let $k'\ge18$, $C=A$ from Theorem~\ref{thm:main}, $m=k'-16\ge2$, and write $hX$ for the sums of exactly $h$ elements of $X$.
+Since $17C$ is cofinite, $\gcd C=1$; the residue sets $S_j=jC\bmod m$ satisfy $S_{j+1}=S_j+S_1\supseteq S_j$ (as $0\in C$) and grow strictly until they equal $\mathbb Z/m$, so $S_{m-1}=\mathbb Z/m$. Fix $u=c_1+\dots+c_{m-1}\in(m-1)C$ with $u=1+mv$, and put $A'=\{u\}\cup mC$.
+\emph{Basis.} For large $n=r+mq$ with $0\le r<m$, $n=ru+m(q-rv)$ and $q-rv\in17C\subseteq(k'-r)C$ because $0\in C$.
+\emph{Residue $m-1$.} If $0\in E$ and $n\equiv m-1\pmod m$ is a sum of $h$ elements of $\{u\}\cup mE$, it uses $j=m-1+tm$ copies of $u$, so $n=m-1+mq$ with $q\in(m-1)v+tu+(h-j)E$ for some $t\ge0$.
+\emph{Deletion.} Let $B'\subseteq A'$ be infinite. If $u\in B'$, then $A'\setminus B'\subseteq m\N$. Otherwise $B'=mB$ with $B\subseteq C$ infinite; deleting finitely many elements from $B$ only enlarges $A'\setminus B'$, so we may assume that $B$ avoids $0,c_1,\dots,c_{m-1}$. Put $E=C\setminus B$. Then $u\in mE$, so $tu+(h-j)E\subseteq(h-j+tm)E=(h-m+1)E$. For $h=k'+1$ the residue class $m-1$ of $h(A'\setminus B')$ lies in $m-1+m((m-1)v+18E)$, and $18E$ is not cofinite by Corollary~\ref{cor:main}; so $A'\setminus B'$ is not a basis of order $k'+1$. For $h=k'$ the same gives $17E$, not cofinite by minimality of $A$; with the basis step, $A'$ is a minimal basis of order $k'$.
+Since $0\in A'$, the at-most convention follows as in Corollary~\ref{cor:main}.
+This proof is checked on paper by two independent readers; it is not formalised.
 \end{proof}
 
 The Lean proof covers the exact convention; the at-most case is the short argument above, and it uses only $0\in A$, which the Lean statement contains.
@@ -625,8 +639,8 @@ Section~\ref{sec:assembly} & \lean{start_state}, \lean{start_state_exists_transl
 \begin{remark}[orders $k\ge13$]\label{rem:k13}
 The same finite-counting construction is expected to extend to every $k\ge13$, with $w=k-1$ in place of $16$ and constants that depend on $w$.
 This extension is work in progress; it is not formalised and is not claimed in this paper.
-Apart from $k=17$, every order $k\ge3$ remains open.
-If the extension holds, it leaves the orders $3\le k\le12$ open.
+Corollary~\ref{cor:lift} settles every order $k\ge17$.
+The orders $3\le k\le16$ are not settled here; the extension, if it holds, would also settle $13\le k\le16$.
 
 \emph{Where the method stops.} In the extension, level $i$ covers $[2^{\gamma i},2^{\gamma(i+1)}]$ with rows of $2^{\beta i}$ labels, and the old set has at most $2^{\theta i}$ elements. The counts need six inequalities between these exponents, among them $\theta\ge\beta+1$, $\gamma\ge10\theta+1$ and $\beta w\ge\gamma+2$; the $10$ is the power of the old-set size in the $B_5$ test of $B_1$ (pairs of $5$-tuples), as in (N1). Chained, these three give $\beta(w-10)\ge13$, so the method needs $w\ge11$, that is $k\ge12$; with our choice of exponents, all six hold for $w\ge12$, that is $k\ge13$. For $k\le11$ the counts do not close; whether they close at $k=12$ is open.
 \end{remark}
@@ -700,6 +714,9 @@ Palomar registry, entry \texttt{PALOMAR-2026-12-03-000121}, version 1, \url{http
 
 \bibitem[Pl04]{Pl04}
 A.~Plagne, \emph{\`A propos de la fonction $X$ d'Erd\H{o}s et Graham}, Ann. Inst. Fourier \textbf{54} (2004), 1717--1767.
+
+\bibitem[In26]{In26}
+\emph{Infinite deletions from asymptotic bases}, preprint (Anhui University), 2026, \url{https://www.researchgate.net/publication/418888726_Infinite_deletions_from_asymptotic_bases}.
 
 \bibitem[Ta26]{Ta26}
 M.~Tang, \emph{Minimal asymptotic $g$-adic bases from arbitrary partitions}, arXiv:2610.23152, 2026.
